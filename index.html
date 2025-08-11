@@ -175,6 +175,14 @@
             transform: translateY(0);
         }
 
+        .button.add-projectile {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        }
+
+        .button.clear-all {
+            background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
+        }
+
         .problem-container {
             background: rgba(255,255,255,0.9);
             padding: 25px;
@@ -283,6 +291,16 @@
             color: #0066cc;
         }
 
+        .projectile-counter {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+        }
+
         @media (max-width: 768px) {
             .simulation-container {
                 grid-template-columns: 1fr;
@@ -314,6 +332,10 @@
                 </div>
                 <div class="controls">
                     <h3 style="margin-bottom: 20px; color: #667eea;">⚙️ Controles</h3>
+                    
+                    <div class="projectile-counter">
+                        Proyectiles activos: <span id="projectileCount">0</span>
+                    </div>
                     
                     <!-- Selector de modo de entrada -->
                     <div class="input-mode-toggle">
@@ -360,6 +382,11 @@
                     </div>
                     
                     <div class="control-group">
+                        <label>Altura Inicial (m)</label>
+                        <input type="number" id="initialHeight" value="0" step="0.5" min="0" max="100">
+                    </div>
+                    
+                    <div class="control-group">
                         <label>Gravedad (m/s²)</label>
                         <input type="number" id="gravity" value="9.81" step="0.1">
                     </div>
@@ -370,8 +397,10 @@
                     </div>
                     
                     <button class="button" onclick="startSimulation()">🚀 Iniciar</button>
+                    <button class="button add-projectile" onclick="addProjectile()">➕ Añadir Proyectil</button>
                     <button class="button" onclick="pauseSimulation()">⏸️ Pausar</button>
                     <button class="button" onclick="resetSimulation()">🔄 Reiniciar</button>
+                    <button class="button clear-all" onclick="clearAllProjectiles()">🗑️ Limpiar Todo</button>
                     
                     <div style="margin-top: 20px;">
                         <label>
@@ -509,6 +538,11 @@
         let maxHeightReached = 0;
         let inputMode = 'components';
         
+        // Array para múltiples proyectiles
+        let projectiles = [];
+        let projectileColors = ['#4ECDC4', '#FF6B6B', '#F7B731', '#5F27CD', '#00D2D3', '#FF9FF3', '#54A0FF', '#48DBFB'];
+        let nextColorIndex = 0;
+        
         // Estado de la partícula - usando coordenadas físicas reales
         let particle = {
             x: 0,     // posición x en metros
@@ -629,6 +663,59 @@
             };
         }
 
+        // Función para crear un nuevo proyectil
+        function createProjectile(vx, vy, initialHeight, color) {
+            return {
+                x: 0,
+                y: initialHeight,
+                vx: vx,
+                vy: vy,
+                ax: 0,
+                ay: 0,
+                time: 0,
+                trajectory: [{x: 0, y: initialHeight}],
+                maxHeight: initialHeight,
+                color: color,
+                active: true
+            };
+        }
+
+        // Añadir proyectil durante la simulación
+        function addProjectile() {
+            const vx = parseFloat(document.getElementById('vx0').value) || 20;
+            const vy = parseFloat(document.getElementById('vy0').value) || 25;
+            const initialHeight = parseFloat(document.getElementById('initialHeight').value) || 0;
+            
+            const color = projectileColors[nextColorIndex % projectileColors.length];
+            nextColorIndex++;
+            
+            const newProjectile = createProjectile(vx, vy, initialHeight, color);
+            projectiles.push(newProjectile);
+            
+            updateProjectileCount();
+            
+            // Si la simulación está pausada, redibujar
+            if (!isRunning) {
+                draw();
+            }
+        }
+
+        // Limpiar todos los proyectiles
+        function clearAllProjectiles() {
+            projectiles = [];
+            nextColorIndex = 0;
+            updateProjectileCount();
+            if (!isRunning) {
+                draw();
+            }
+        }
+
+        // Actualizar contador de proyectiles
+        function updateProjectileCount() {
+            const activeCount = projectiles.filter(p => p.active).length;
+            document.getElementById('projectileCount').textContent = activeCount;
+        }
+
         // Simulación de física
         function startSimulation() {
             if (isRunning) return;
@@ -639,7 +726,15 @@
             // Obtener parámetros según el modo de entrada
             particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
             particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
+            particle.y = parseFloat(document.getElementById('initialHeight').value) || 0;
             
+            // Crear el primer proyectil
+            const color = projectileColors[nextColorIndex % projectileColors.length];
+            nextColorIndex++;
+            const firstProjectile = createProjectile(particle.vx, particle.vy, particle.y, color);
+            projectiles = [firstProjectile];
+            
+            updateProjectileCount();
             animate();
         }
 
@@ -658,18 +753,21 @@
             
             // Reiniciar partícula en coordenadas físicas
             particle.x = 0; // Empezar en el origen
-            particle.y = 0; // Altura inicial 0
+            particle.y = parseFloat(document.getElementById('initialHeight').value) || 0;
             particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
             particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
             particle.ax = 0;
             particle.ay = 0;
             particle.time = 0;
-            maxHeightReached = 0;
+            maxHeightReached = particle.y;
             
-            // Limpiar trayectoria
+            // Limpiar trayectoria y proyectiles
             trajectory = [{x: particle.x, y: particle.y}];
+            projectiles = [];
+            nextColorIndex = 0;
             
             updateDisplay();
+            updateProjectileCount();
             draw();
         }
 
@@ -678,19 +776,16 @@
             
             updatePhysics();
             draw();
-            updateDisplay();
             
-            // Condición de parada (cuando toca el suelo)
-            if (particle.y < 0) {
-                particle.y = 0; // Fijar en el suelo
-                particle.vy = 0; // Detener movimiento vertical
-                isRunning = false;
-                return;
+            // Actualizar display con el primer proyectil activo
+            if (projectiles.length > 0) {
+                const activeProjectile = projectiles.find(p => p.active) || projectiles[0];
+                updateDisplayForProjectile(activeProjectile);
             }
             
-            // Condición de parada (si sale de los límites horizontales)
-            const canvasPos = physicsToCanvas(particle.x, particle.y);
-            if (canvasPos.x > canvas.width + 50) {
+            // Verificar si todos los proyectiles han terminado
+            const anyActive = projectiles.some(p => p.active);
+            if (!anyActive && projectiles.length > 0) {
                 isRunning = false;
                 return;
             }
@@ -703,45 +798,79 @@
             const gravity = parseFloat(document.getElementById('gravity').value) || 9.81;
             const airRes = parseFloat(document.getElementById('airResistance').value) || 0;
             
-            // Calcular velocidad total para resistencia del aire
-            const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
+            // Actualizar física para todos los proyectiles
+            projectiles.forEach(proj => {
+                if (!proj.active) return;
+                
+                // Calcular velocidad total para resistencia del aire
+                const speed = Math.sqrt(proj.vx * proj.vx + proj.vy * proj.vy);
+                
+                // Calcular aceleraciones (física correcta)
+                if (speed > 0.01) { // Evitar división por cero
+                    proj.ax = -airRes * proj.vx * speed;
+                    proj.ay = -gravity - airRes * proj.vy * speed; // Negativo porque Y apunta hacia arriba
+                } else {
+                    proj.ax = 0;
+                    proj.ay = -gravity;
+                }
+                
+                // Actualizar velocidad (integración de Euler)
+                proj.vx += proj.ax * dt;
+                proj.vy += proj.ay * dt;
+                
+                // Actualizar posición
+                proj.x += proj.vx * dt;
+                proj.y += proj.vy * dt;
+                
+                // Actualizar altura máxima
+                if (proj.y > proj.maxHeight) {
+                    proj.maxHeight = proj.y;
+                }
+                
+                // Incrementar tiempo
+                proj.time += dt;
+                
+                // Agregar punto a la trayectoria
+                if (proj.trajectory.length === 0 || 
+                    Math.abs(proj.x - proj.trajectory[proj.trajectory.length - 1].x) > 0.5 ||
+                    Math.abs(proj.y - proj.trajectory[proj.trajectory.length - 1].y) > 0.5) {
+                    proj.trajectory.push({x: proj.x, y: proj.y});
+                }
+                
+                // Limitar trayectoria para rendimiento
+                if (proj.trajectory.length > 500) {
+                    proj.trajectory.shift();
+                }
+                
+                // Condición de parada (cuando toca el suelo)
+                if (proj.y < 0) {
+                    proj.y = 0; // Fijar en el suelo
+                    proj.vy = 0; // Detener movimiento vertical
+                    proj.active = false;
+                }
+                
+                // Condición de parada (si sale de los límites horizontales)
+                const canvasPos = physicsToCanvas(proj.x, proj.y);
+                if (canvasPos.x > canvas.width + 50) {
+                    proj.active = false;
+                }
+            });
             
-            // Calcular aceleraciones (física correcta)
-            if (speed > 0.01) { // Evitar división por cero
-                particle.ax = -airRes * particle.vx * speed;
-                particle.ay = -gravity - airRes * particle.vy * speed; // Negativo porque Y apunta hacia arriba
-            } else {
-                particle.ax = 0;
-                particle.ay = -gravity;
+            // Actualizar partícula principal para compatibilidad
+            if (projectiles.length > 0) {
+                const mainProj = projectiles[0];
+                particle.x = mainProj.x;
+                particle.y = mainProj.y;
+                particle.vx = mainProj.vx;
+                particle.vy = mainProj.vy;
+                particle.ax = mainProj.ax;
+                particle.ay = mainProj.ay;
+                particle.time = mainProj.time;
+                maxHeightReached = mainProj.maxHeight;
+                trajectory = mainProj.trajectory;
             }
             
-            // Actualizar velocidad (integración de Euler)
-            particle.vx += particle.ax * dt;
-            particle.vy += particle.ay * dt;
-            
-            // Actualizar posición
-            particle.x += particle.vx * dt;
-            particle.y += particle.vy * dt;
-            
-            // Actualizar altura máxima
-            if (particle.y > maxHeightReached) {
-                maxHeightReached = particle.y;
-            }
-            
-            // Incrementar tiempo
-            particle.time += dt;
-            
-            // Agregar punto a la trayectoria
-            if (trajectory.length === 0 || 
-                Math.abs(particle.x - trajectory[trajectory.length - 1].x) > 0.5 ||
-                Math.abs(particle.y - trajectory[trajectory.length - 1].y) > 0.5) {
-                trajectory.push({x: particle.x, y: particle.y});
-            }
-            
-            // Limitar trayectoria para rendimiento
-            if (trajectory.length > 500) {
-                trajectory.shift();
-            }
+            updateProjectileCount();
         }
 
         function draw() {
@@ -778,47 +907,54 @@
             
             ctx.setLineDash([]);
             
-            // Trayectoria
-            if (showTrajectory && trajectory.length > 1) {
-                ctx.strokeStyle = '#FF6B6B';
-                ctx.lineWidth = 3;
-                ctx.setLineDash([5, 5]);
+            // Dibujar todos los proyectiles y sus trayectorias
+            projectiles.forEach(proj => {
+                // Trayectoria
+                if (showTrajectory && proj.trajectory.length > 1) {
+                    ctx.strokeStyle = proj.color;
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = proj.active ? 1.0 : 0.5;
+                    ctx.setLineDash([5, 5]);
+                    ctx.beginPath();
+                    
+                    let canvasPos = physicsToCanvas(proj.trajectory[0].x, proj.trajectory[0].y);
+                    ctx.moveTo(canvasPos.x, canvasPos.y);
+                    
+                    for (let i = 1; i < proj.trajectory.length; i++) {
+                        canvasPos = physicsToCanvas(proj.trajectory[i].x, proj.trajectory[i].y);
+                        ctx.lineTo(canvasPos.x, canvasPos.y);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.globalAlpha = 1.0;
+                }
+                
+                // Partícula
+                const particlePos = physicsToCanvas(proj.x, proj.y);
+                
+                ctx.globalAlpha = proj.active ? 1.0 : 0.6;
+                ctx.fillStyle = proj.color;
+                ctx.strokeStyle = proj.active ? '#45B7B8' : '#999';
+                ctx.lineWidth = proj.active ? 3 : 2;
                 ctx.beginPath();
-                
-                let canvasPos = physicsToCanvas(trajectory[0].x, trajectory[0].y);
-                ctx.moveTo(canvasPos.x, canvasPos.y);
-                
-                for (let i = 1; i < trajectory.length; i++) {
-                    canvasPos = physicsToCanvas(trajectory[i].x, trajectory[i].y);
-                    ctx.lineTo(canvasPos.x, canvasPos.y);
-                }
+                ctx.arc(particlePos.x, particlePos.y, proj.active ? 10 : 8, 0, 2 * Math.PI);
+                ctx.fill();
                 ctx.stroke();
-                ctx.setLineDash([]);
-            }
-            
-            // Partícula
-            const particlePos = physicsToCanvas(particle.x, particle.y);
-            
-            ctx.fillStyle = '#4ECDC4';
-            ctx.strokeStyle = '#45B7B8';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(particlePos.x, particlePos.y, 12, 0, 2 * Math.PI);
-            ctx.fill();
-            ctx.stroke();
-            
-            // Vectores
-            if (showVectors) {
-                // Vector velocidad (escalar para visualización)
-                drawVector(particlePos.x, particlePos.y, 
-                          particle.vx * 2, -particle.vy * 2, '#FF6B6B', 'v');
+                ctx.globalAlpha = 1.0;
                 
-                // Vector aceleración (escalar más para que sea visible)
-                if (Math.abs(particle.ax) > 0.01 || Math.abs(particle.ay) > 0.01) {
+                // Vectores (solo para proyectiles activos)
+                if (showVectors && proj.active) {
+                    // Vector velocidad (escalar para visualización)
                     drawVector(particlePos.x, particlePos.y, 
-                              particle.ax * 20, -particle.ay * 20, '#4ECDC4', 'a');
+                              proj.vx * 2, -proj.vy * 2, proj.color, '');
+                    
+                    // Vector aceleración (escalar más para que sea visible)
+                    if (Math.abs(proj.ax) > 0.01 || Math.abs(proj.ay) > 0.01) {
+                        drawVector(particlePos.x, particlePos.y, 
+                                  proj.ax * 20, -proj.ay * 20, '#333', '');
+                    }
                 }
-            }
+            });
             
             // Marcadores de distancia
             ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
@@ -826,6 +962,12 @@
             for (let i = 0; i <= Math.floor((canvas.width - ORIGIN_X) / (SCALE * 10)); i++) {
                 const x = ORIGIN_X + i * 10 * SCALE;
                 ctx.fillText(`${i * 10}m`, x - 10, canvas.height - 5);
+            }
+            
+            // Marcadores de altura
+            for (let i = 1; i <= Math.floor((canvas.height - 30) / (SCALE * 10)); i++) {
+                const y = canvas.height - 30 - i * 10 * SCALE;
+                ctx.fillText(`${i * 10}m`, 5, y + 5);
             }
         }
 
@@ -855,18 +997,20 @@
                       y + dy - headLength * Math.sin(angle + Math.PI/6));
             ctx.stroke();
             
-            // Etiqueta con fondo
-            ctx.font = 'bold 14px Arial';
-            const textX = x + dx + 15;
-            const textY = y + dy - 5;
-            
-            // Fondo para el texto
-            ctx.fillStyle = 'rgba(255,255,255,0.8)';
-            ctx.fillRect(textX - 2, textY - 16, 20, 20);
-            
-            // Texto
-            ctx.fillStyle = color;
-            ctx.fillText(label, textX, textY);
+            // Etiqueta con fondo (si se proporciona)
+            if (label) {
+                ctx.font = 'bold 14px Arial';
+                const textX = x + dx + 15;
+                const textY = y + dy - 5;
+                
+                // Fondo para el texto
+                ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                ctx.fillRect(textX - 2, textY - 16, 20, 20);
+                
+                // Texto
+                ctx.fillStyle = color;
+                ctx.fillText(label, textX, textY);
+            }
         }
 
         function updateDisplay() {
@@ -885,6 +1029,25 @@
             
             // Calcular y mostrar el ángulo actual
             const angle = Math.atan2(particle.vy, particle.vx) * 180 / Math.PI;
+            document.getElementById('angleDisplay').textContent = angle.toFixed(2);
+        }
+
+        function updateDisplayForProjectile(proj) {
+            // Mostrar valores del proyectil específico
+            document.getElementById('posX').textContent = proj.x.toFixed(2);
+            document.getElementById('posY').textContent = Math.max(0, proj.y).toFixed(2);
+            document.getElementById('velX').textContent = proj.vx.toFixed(2);
+            document.getElementById('velY').textContent = proj.vy.toFixed(2);
+            document.getElementById('accX').textContent = proj.ax.toFixed(2);
+            document.getElementById('accY').textContent = proj.ay.toFixed(2);
+            document.getElementById('time').textContent = proj.time.toFixed(2);
+            document.getElementById('maxHeight').textContent = proj.maxHeight.toFixed(2);
+            
+            const speed = Math.sqrt(proj.vx * proj.vx + proj.vy * proj.vy);
+            document.getElementById('speed').textContent = speed.toFixed(2);
+            
+            // Calcular y mostrar el ángulo actual
+            const angle = Math.atan2(proj.vy, proj.vx) * 180 / Math.PI;
             document.getElementById('angleDisplay').textContent = angle.toFixed(2);
         }
 
