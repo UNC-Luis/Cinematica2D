@@ -301,6 +301,17 @@
             color: #667eea;
         }
 
+        .motion-type-indicator {
+            background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
         @media (max-width: 768px) {
             .simulation-container {
                 grid-template-columns: 1fr;
@@ -332,6 +343,10 @@
                 </div>
                 <div class="controls">
                     <h3 style="margin-bottom: 20px; color: #667eea;">⚙️ Controles</h3>
+                    
+                    <div class="motion-type-indicator" id="motionTypeIndicator">
+                        Tipo de movimiento: Reposo
+                    </div>
                     
                     <div class="projectile-counter">
                         Proyectiles activos: <span id="projectileCount">0</span>
@@ -371,7 +386,7 @@
                         
                         <div class="control-group">
                             <label>Ángulo de Lanzamiento (°)</label>
-                            <input type="number" id="angle" value="51.34" step="0.1" min="0" max="90" oninput="updateFromMagnitude()">
+                            <input type="number" id="angle" value="51.34" step="0.1" min="-90" max="90" oninput="updateFromMagnitude()">
                         </div>
                         
                         <div class="calculated-values">
@@ -383,7 +398,7 @@
                     
                     <div class="control-group">
                         <label>Altura Inicial (m)</label>
-                        <input type="number" id="initialHeight" value="0" step="0.5" min="0" max="100">
+                        <input type="number" id="initialHeight" value="10" step="0.5" min="0" max="100">
                     </div>
                     
                     <div class="control-group">
@@ -433,7 +448,7 @@
                 <div class="vector-card">
                     <h4>⚡ Aceleración</h4>
                     <div class="vector-value">ax = <span id="accX">0</span> m/s²</div>
-                    <div class="vector-value">ay = <span id="accY">0</span> m/s²</div>
+                    <div class="vector-value">ay = <span id="accY">-9.81</span> m/s²</div>
                 </div>
                 <div class="vector-card">
                     <h4>⏱️ Tiempo</h4>
@@ -504,11 +519,12 @@
                     Fₐᵢᵣ = -k·v·|v| (proporcional al cuadrado de la velocidad)
                 </div>
                 
-                <h4>🎢 Tipos de Trayectoria</h4>
+                <h4>🎢 Tipos de Movimiento</h4>
                 <ul>
-                    <li><strong>Parabólica:</strong> Sin resistencia del aire</li>
-                    <li><strong>Curvada:</strong> Con resistencia del aire moderada</li>
-                    <li><strong>Terminal:</strong> Con alta resistencia, alcanza velocidad límite</li>
+                    <li><strong>Caída Libre:</strong> vx=0, vy=0, solo actúa la gravedad</li>
+                    <li><strong>Tiro Vertical:</strong> vx=0, vy≠0, movimiento vertical puro</li>
+                    <li><strong>Tiro Horizontal:</strong> vx≠0, vy=0, movimiento parabólico desde altura</li>
+                    <li><strong>Tiro Parabólico:</strong> vx≠0, vy≠0, trayectoria parabólica completa</li>
                 </ul>
                 
                 <h4>🧮 Análisis Vectorial</h4>
@@ -550,7 +566,7 @@
             vx: 0,    // velocidad x en m/s
             vy: 0,    // velocidad y en m/s
             ax: 0,    // aceleración x en m/s²
-            ay: 0,    // aceleración y en m/s²
+            ay: -9.81,    // aceleración y en m/s² (gravedad siempre presente)
             time: 0   // tiempo en segundos
         };
         
@@ -567,6 +583,7 @@
             resizeCanvas();
             resetSimulation();
             updateFromComponents(); // Actualizar valores calculados iniciales
+            updateMotionTypeIndicator(); // Actualizar indicador de tipo de movimiento
             
             window.addEventListener('resize', resizeCanvas);
         };
@@ -580,6 +597,39 @@
             if (!isRunning) {
                 draw();
             }
+        }
+
+        // Actualizar indicador del tipo de movimiento
+        function updateMotionTypeIndicator() {
+            const vx = parseFloat(document.getElementById('vx0').value) || 0;
+            const vy = parseFloat(document.getElementById('vy0').value) || 0;
+            const height = parseFloat(document.getElementById('initialHeight').value) || 0;
+            
+            let motionType = '';
+            let color = '';
+            
+            if (Math.abs(vx) < 0.01 && Math.abs(vy) < 0.01) {
+                if (height > 0) {
+                    motionType = '⬇️ Caída Libre';
+                    color = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+                } else {
+                    motionType = '⏸️ En Reposo';
+                    color = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                }
+            } else if (Math.abs(vx) < 0.01 && Math.abs(vy) > 0.01) {
+                motionType = '⬆️ Tiro Vertical';
+                color = 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)';
+            } else if (Math.abs(vx) > 0.01 && Math.abs(vy) < 0.01) {
+                motionType = '➡️ Tiro Horizontal';
+                color = 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)';
+            } else {
+                motionType = '🎯 Tiro Parabólico';
+                color = 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)';
+            }
+            
+            const indicator = document.getElementById('motionTypeIndicator');
+            indicator.textContent = `Tipo de movimiento: ${motionType}`;
+            indicator.style.background = color;
         }
 
         // Control de modo de entrada
@@ -618,6 +668,8 @@
                 document.getElementById('v0magnitude').value = magnitude.toFixed(2);
                 document.getElementById('angle').value = angle.toFixed(2);
             }
+            
+            updateMotionTypeIndicator();
         }
 
         // Actualizar valores cuando se cambian magnitud/ángulo
@@ -637,6 +689,8 @@
                 document.getElementById('vx0').value = vx.toFixed(2);
                 document.getElementById('vy0').value = vy.toFixed(2);
             }
+            
+            updateMotionTypeIndicator();
         }
 
         // Control de pestañas
@@ -665,13 +719,14 @@
 
         // Función para crear un nuevo proyectil
         function createProjectile(vx, vy, initialHeight, color) {
+            // Siempre aplicamos gravedad, independientemente de las velocidades iniciales
             return {
                 x: 0,
                 y: initialHeight,
                 vx: vx,
                 vy: vy,
                 ax: 0,
-                ay: 0,
+                ay: -9.81, // Gravedad siempre presente
                 time: 0,
                 trajectory: [{x: 0, y: initialHeight}],
                 maxHeight: initialHeight,
@@ -682,8 +737,8 @@
 
         // Añadir proyectil durante la simulación
         function addProjectile() {
-            const vx = parseFloat(document.getElementById('vx0').value) || 20;
-            const vy = parseFloat(document.getElementById('vy0').value) || 25;
+            const vx = parseFloat(document.getElementById('vx0').value) || 0;
+            const vy = parseFloat(document.getElementById('vy0').value) || 0;
             const initialHeight = parseFloat(document.getElementById('initialHeight').value) || 0;
             
             const color = projectileColors[nextColorIndex % projectileColors.length];
@@ -724,14 +779,18 @@
             isRunning = true;
             
             // Obtener parámetros según el modo de entrada
-            particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
-            particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
-            particle.y = parseFloat(document.getElementById('initialHeight').value) || 0;
+            const vx = parseFloat(document.getElementById('vx0').value) || 0;
+            const vy = parseFloat(document.getElementById('vy0').value) || 0;
+            const initialHeight = parseFloat(document.getElementById('initialHeight').value) || 0;
+            
+            particle.vx = vx;
+            particle.vy = vy;
+            particle.y = initialHeight;
             
             // Crear el primer proyectil
             const color = projectileColors[nextColorIndex % projectileColors.length];
             nextColorIndex++;
-            const firstProjectile = createProjectile(particle.vx, particle.vy, particle.y, color);
+            const firstProjectile = createProjectile(vx, vy, initialHeight, color);
             projectiles = [firstProjectile];
             
             updateProjectileCount();
@@ -751,13 +810,17 @@
                 cancelAnimationFrame(animationId);
             }
             
+            const initialHeight = parseFloat(document.getElementById('initialHeight').value) || 0;
+            const vx = parseFloat(document.getElementById('vx0').value) || 0;
+            const vy = parseFloat(document.getElementById('vy0').value) || 0;
+            
             // Reiniciar partícula en coordenadas físicas
-            particle.x = 0; // Empezar en el origen
-            particle.y = parseFloat(document.getElementById('initialHeight').value) || 0;
-            particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
-            particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
+            particle.x = 0;
+            particle.y = initialHeight;
+            particle.vx = vx;
+            particle.vy = vy;
             particle.ax = 0;
-            particle.ay = 0;
+            particle.ay = -9.81; // Gravedad siempre presente
             particle.time = 0;
             maxHeightReached = particle.y;
             
@@ -805,16 +868,19 @@
                 // Calcular velocidad total para resistencia del aire
                 const speed = Math.sqrt(proj.vx * proj.vx + proj.vy * proj.vy);
                 
-                // Calcular aceleraciones (física correcta)
-                if (speed > 0.01) { // Evitar división por cero
+                // Calcular aceleraciones
+                // IMPORTANTE: Siempre aplicamos gravedad, incluso cuando vx=0 y vy=0
+                if (airRes > 0 && speed > 0.01) {
+                    // Con resistencia del aire
                     proj.ax = -airRes * proj.vx * speed;
-                    proj.ay = -gravity - airRes * proj.vy * speed; // Negativo porque Y apunta hacia arriba
+                    proj.ay = -gravity - airRes * proj.vy * speed;
                 } else {
+                    // Sin resistencia del aire o velocidad muy baja
                     proj.ax = 0;
-                    proj.ay = -gravity;
+                    proj.ay = -gravity; // Gravedad siempre actúa hacia abajo
                 }
                 
-                // Actualizar velocidad (integración de Euler)
+                // Actualizar velocidad
                 proj.vx += proj.ax * dt;
                 proj.vy += proj.ay * dt;
                 
@@ -830,7 +896,7 @@
                 // Incrementar tiempo
                 proj.time += dt;
                 
-                // Agregar punto a la trayectoria
+                // Agregar punto a la trayectoria (con menos frecuencia para mejor rendimiento)
                 if (proj.trajectory.length === 0 || 
                     Math.abs(proj.x - proj.trajectory[proj.trajectory.length - 1].x) > 0.5 ||
                     Math.abs(proj.y - proj.trajectory[proj.trajectory.length - 1].y) > 0.5) {
@@ -842,14 +908,15 @@
                     proj.trajectory.shift();
                 }
                 
-                // Condición de parada (cuando toca el suelo)
-                if (proj.y < 0) {
-                    proj.y = 0; // Fijar en el suelo
+                // Condición de parada - cuando toca el suelo
+                if (proj.y <= 0) {
+                    proj.y = 0;
+                    proj.vx = 0; // Detener movimiento horizontal también
                     proj.vy = 0; // Detener movimiento vertical
                     proj.active = false;
                 }
                 
-                // Condición de parada (si sale de los límites horizontales)
+                // Condición de parada - si sale de los límites horizontales
                 const canvasPos = physicsToCanvas(proj.x, proj.y);
                 if (canvasPos.x > canvas.width + 50) {
                     proj.active = false;
@@ -945,14 +1012,15 @@
                 // Vectores (solo para proyectiles activos)
                 if (showVectors && proj.active) {
                     // Vector velocidad (escalar para visualización)
-                    drawVector(particlePos.x, particlePos.y, 
-                              proj.vx * 2, -proj.vy * 2, proj.color, '');
+                    if (Math.abs(proj.vx) > 0.01 || Math.abs(proj.vy) > 0.01) {
+                        drawVector(particlePos.x, particlePos.y, 
+                                  proj.vx * 2, -proj.vy * 2, proj.color, '');
+                    }
                     
                     // Vector aceleración (escalar más para que sea visible)
-                    if (Math.abs(proj.ax) > 0.01 || Math.abs(proj.ay) > 0.01) {
-                        drawVector(particlePos.x, particlePos.y, 
-                                  proj.ax * 20, -proj.ay * 20, '#333', '');
-                    }
+                    // Siempre mostrar la gravedad
+                    drawVector(particlePos.x, particlePos.y, 
+                              proj.ax * 20, -proj.ay * 20, '#FF0000', '');
                 }
             });
             
@@ -972,11 +1040,11 @@
         }
 
         function drawVector(x, y, dx, dy, color, label) {
-            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
             
             ctx.strokeStyle = color;
             ctx.fillStyle = color;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2;
             
             // Línea del vector
             ctx.beginPath();
@@ -986,7 +1054,7 @@
             
             // Punta de flecha
             const angle = Math.atan2(dy, dx);
-            const headLength = 10;
+            const headLength = 8;
             
             ctx.beginPath();
             ctx.moveTo(x + dx, y + dy);
@@ -1084,39 +1152,36 @@
                     }
                 },
                 {
-                    type: 'Trayectoria',
+                    type: 'Caída Libre',
                     generate: () => {
-                        const vx0 = Math.random() * 25 + 10; // 10-35 m/s
-                        const vy0 = Math.random() * 30 + 15; // 15-45 m/s
-                        const target_x = Math.random() * 100 + 50; // 50-150 m
+                        const height = Math.random() * 30 + 10; // 10-40 m
                         
                         return {
-                            statement: `Una pelota se lanza con velocidad inicial vₓ = ${vx0.toFixed(1)} m/s y vᵧ = ${vy0.toFixed(1)} m/s. Se quiere que llegue a una distancia horizontal de ${target_x.toFixed(1)} m.`,
-                            data: { vx0, vy0, target_x },
+                            statement: `Un objeto se deja caer desde una altura de ${height.toFixed(1)} m. Considera g = 9.81 m/s² y desprecia la resistencia del aire.`,
+                            data: { height, vx0: 0, vy0: 0 },
                             questions: [
-                                'Calcula el tiempo para alcanzar la distancia objetivo',
-                                'Encuentra la altura en ese punto',
-                                'Determina la velocidad en ese instante',
-                                'Calcula el ángulo de la velocidad'
+                                'Calcula el tiempo de caída',
+                                'Determina la velocidad al tocar el suelo',
+                                'Encuentra la velocidad a la mitad de la altura',
+                                'Calcula la distancia recorrida en el último segundo'
                             ]
                         };
                     }
                 },
                 {
-                    type: 'Magnitud y Ángulo',
+                    type: 'Tiro Horizontal',
                     generate: () => {
-                        const magnitude = Math.random() * 35 + 25; // 25-60 m/s
-                        const angle = Math.random() * 70 + 20; // 20-90 grados
-                        const time = Math.random() * 3 + 1; // 1-4 segundos
+                        const vx0 = Math.random() * 25 + 15; // 15-40 m/s
+                        const height = Math.random() * 25 + 10; // 10-35 m
                         
                         return {
-                            statement: `Un objeto se lanza con una velocidad inicial de magnitud ${magnitude.toFixed(1)} m/s formando un ángulo de ${angle.toFixed(1)}° con la horizontal. Analiza su movimiento en t = ${time.toFixed(1)} s. Considera g = 9.81 m/s².`,
-                            data: { magnitude, angle, time },
+                            statement: `Un proyectil se lanza horizontalmente desde una altura de ${height.toFixed(1)} m con una velocidad inicial de ${vx0.toFixed(1)} m/s. Considera g = 9.81 m/s².`,
+                            data: { vx0, vy0: 0, height },
                             questions: [
-                                'Calcula las componentes iniciales de velocidad',
-                                'Determina la posición en el tiempo dado',
-                                'Encuentra la velocidad en ese instante',
-                                'Calcula la magnitud y dirección del vector velocidad'
+                                'Calcula el tiempo de vuelo',
+                                'Determina el alcance horizontal',
+                                'Encuentra la velocidad al tocar el suelo',
+                                'Calcula el ángulo de impacto con el suelo'
                             ]
                         };
                     }
@@ -1183,92 +1248,85 @@
                         `
                     }
                 ];
-            } else if (currentProblem.data.target_x !== undefined) {
-                // Problema de trayectoria
-                const { vx0, vy0, target_x } = currentProblem.data;
+            } else if (currentProblem.data.height !== undefined && currentProblem.data.vx0 === 0 && currentProblem.data.vy0 === 0) {
+                // Problema de caída libre
+                const { height } = currentProblem.data;
                 const g = 9.81;
-                const t_target = target_x / vx0;
-                const y_target = vy0 * t_target - 0.5 * g * t_target * t_target;
-                const vx_target = vx0;
-                const vy_target = vy0 - g * t_target;
-                const v_target = Math.sqrt(vx_target*vx_target + vy_target*vy_target);
-                const angle_target = Math.atan2(vy_target, vx_target) * 180 / Math.PI;
+                const t_fall = Math.sqrt(2 * height / g);
+                const v_final = g * t_fall;
+                const v_half = Math.sqrt(g * height);
                 
                 steps = [
                     {
-                        title: "Paso 1: Tiempo para alcanzar la distancia objetivo",
+                        title: "Paso 1: Tiempo de caída",
                         content: `
-                            Usando x = vₓ₀ × t:<br>
-                            t = x/vₓ₀ = ${target_x.toFixed(1)}/${vx0.toFixed(1)} = ${t_target.toFixed(2)} s
+                            Usando: y = y₀ - ½gt²<br>
+                            0 = ${height.toFixed(1)} - ½ × 9.81 × t²<br>
+                            t = √(2 × ${height.toFixed(1)} / 9.81) = ${t_fall.toFixed(2)} s
                         `
                     },
                     {
-                        title: "Paso 2: Altura en ese punto",
+                        title: "Paso 2: Velocidad al tocar el suelo",
                         content: `
-                            y = vᵧ₀ × t - ½gt²<br>
-                            y = ${vy0.toFixed(1)} × ${t_target.toFixed(2)} - ½ × 9.81 × (${t_target.toFixed(2)})²<br>
-                            y = ${(vy0 * t_target).toFixed(2)} - ${(0.5 * g * t_target * t_target).toFixed(2)} = ${y_target.toFixed(2)} m
+                            v = gt = 9.81 × ${t_fall.toFixed(2)} = ${v_final.toFixed(2)} m/s<br>
+                            O usando: v² = 2gh<br>
+                            v = √(2 × 9.81 × ${height.toFixed(1)}) = ${v_final.toFixed(2)} m/s
                         `
                     },
                     {
-                        title: "Paso 3: Velocidad en ese instante",
+                        title: "Paso 3: Velocidad a la mitad de la altura",
                         content: `
-                            vₓ = vₓ₀ = ${vx0.toFixed(1)} m/s (constante)<br>
-                            vᵧ = vᵧ₀ - gt = ${vy0.toFixed(1)} - 9.81 × ${t_target.toFixed(2)} = ${vy_target.toFixed(2)} m/s<br>
-                            |v| = √(vₓ² + vᵧ²) = √(${vx_target.toFixed(1)}² + ${vy_target.toFixed(2)}²) = ${v_target.toFixed(2)} m/s
+                            A h/2 = ${(height/2).toFixed(1)} m:<br>
+                            v² = 2g(h/2) = 2 × 9.81 × ${(height/2).toFixed(1)}<br>
+                            v = ${v_half.toFixed(2)} m/s
                         `
                     },
                     {
-                        title: "Paso 4: Ángulo de la velocidad",
+                        title: "Paso 4: Distancia en el último segundo",
                         content: `
-                            θ = arctan(vᵧ/vₓ) = arctan(${vy_target.toFixed(2)}/${vx_target.toFixed(1)}) = ${angle_target.toFixed(1)}°
+                            Tiempo un segundo antes: t₁ = ${(t_fall - 1).toFixed(2)} s<br>
+                            Altura en t₁: y₁ = ${height.toFixed(1)} - ½ × 9.81 × (${(t_fall - 1).toFixed(2)})² = ${(height - 0.5 * g * (t_fall - 1) * (t_fall - 1)).toFixed(2)} m<br>
+                            Distancia en el último segundo: ${(height - 0.5 * g * (t_fall - 1) * (t_fall - 1)).toFixed(2)} m
                         `
                     }
                 ];
-            } else if (currentProblem.data.magnitude !== undefined) {
-                // Problema de magnitud y ángulo
-                const { magnitude, angle, time } = currentProblem.data;
-                const angleRad = angle * Math.PI / 180;
-                const vx0 = magnitude * Math.cos(angleRad);
-                const vy0 = magnitude * Math.sin(angleRad);
+            } else if (currentProblem.data.vx0 !== undefined && currentProblem.data.vy0 === 0) {
+                // Problema de tiro horizontal
+                const { vx0, height } = currentProblem.data;
                 const g = 9.81;
-                const x = vx0 * time;
-                const y = vy0 * time - 0.5 * g * time * time;
-                const vx = vx0;
-                const vy = vy0 - g * time;
-                const v_mag = Math.sqrt(vx * vx + vy * vy);
-                const v_angle = Math.atan2(vy, vx) * 180 / Math.PI;
+                const t_fall = Math.sqrt(2 * height / g);
+                const range = vx0 * t_fall;
+                const vy_final = g * t_fall;
+                const v_final = Math.sqrt(vx0 * vx0 + vy_final * vy_final);
+                const impact_angle = Math.atan2(vy_final, vx0) * 180 / Math.PI;
                 
                 steps = [
                     {
-                        title: "Paso 1: Componentes iniciales de velocidad",
+                        title: "Paso 1: Tiempo de vuelo",
                         content: `
-                            vₓ₀ = |v₀| × cos(${angle.toFixed(1)}°) = ${magnitude.toFixed(1)} × ${Math.cos(angleRad).toFixed(3)} = ${vx0.toFixed(2)} m/s<br>
-                            vᵧ₀ = |v₀| × sin(${angle.toFixed(1)}°) = ${magnitude.toFixed(1)} × ${Math.sin(angleRad).toFixed(3)} = ${vy0.toFixed(2)} m/s
+                            Como vᵧ₀ = 0, usando: y = y₀ - ½gt²<br>
+                            0 = ${height.toFixed(1)} - ½ × 9.81 × t²<br>
+                            t = √(2 × ${height.toFixed(1)} / 9.81) = ${t_fall.toFixed(2)} s
                         `
                     },
                     {
-                        title: "Paso 2: Posición en t = " + time.toFixed(1) + " s",
+                        title: "Paso 2: Alcance horizontal",
                         content: `
-                            x = vₓ₀ × t = ${vx0.toFixed(2)} × ${time.toFixed(1)} = ${x.toFixed(2)} m<br>
-                            y = vᵧ₀ × t - ½gt² = ${vy0.toFixed(2)} × ${time.toFixed(1)} - ½ × 9.81 × (${time.toFixed(1)})²<br>
-                            y = ${(vy0 * time).toFixed(2)} - ${(0.5 * g * time * time).toFixed(2)} = ${y.toFixed(2)} m
+                            R = vₓ₀ × t = ${vx0.toFixed(1)} × ${t_fall.toFixed(2)} = ${range.toFixed(2)} m
                         `
                     },
                     {
-                        title: "Paso 3: Velocidad en ese instante",
+                        title: "Paso 3: Velocidad al tocar el suelo",
                         content: `
-                            vₓ = vₓ₀ = ${vx0.toFixed(2)} m/s (constante)<br>
-                            vᵧ = vᵧ₀ - gt = ${vy0.toFixed(2)} - 9.81 × ${time.toFixed(1)} = ${vy.toFixed(2)} m/s
+                            vₓ = vₓ₀ = ${vx0.toFixed(1)} m/s (constante)<br>
+                            vᵧ = gt = 9.81 × ${t_fall.toFixed(2)} = ${vy_final.toFixed(2)} m/s<br>
+                            |v| = √(vₓ² + vᵧ²) = √(${vx0.toFixed(1)}² + ${vy_final.toFixed(2)}²) = ${v_final.toFixed(2)} m/s
                         `
                     },
                     {
-                        title: "Paso 4: Magnitud y dirección del vector velocidad",
+                        title: "Paso 4: Ángulo de impacto",
                         content: `
-                            |v| = √(vₓ² + vᵧ²) = √((${vx.toFixed(2)})² + (${vy.toFixed(2)})²) = ${v_mag.toFixed(2)} m/s<br>
-                            θ = arctan(vᵧ/vₓ) = arctan(${vy.toFixed(2)}/${vx.toFixed(2)}) = ${v_angle.toFixed(1)}°<br>
-                            <br>
-                            Nota: Un ángulo negativo indica que el vector apunta hacia abajo respecto a la horizontal.
+                            θ = arctan(vᵧ/vₓ) = arctan(${vy_final.toFixed(2)}/${vx0.toFixed(1)}) = ${Math.abs(impact_angle).toFixed(1)}° bajo la horizontal
                         `
                     }
                 ];
