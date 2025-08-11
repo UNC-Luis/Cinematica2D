@@ -745,7 +745,7 @@
         function generateProblem() {
             const problems = [
                 {
-                    type: 'projectile',
+                    type: 'Proyectil',
                     generate: () => {
                         const angle = Math.random() * 60 + 15; // 15-75 grados
                         const v0 = Math.random() * 30 + 20; // 20-50 m/s
@@ -764,7 +764,7 @@
                     }
                 },
                 {
-                    type: 'trajectory',
+                    type: 'Trayectoria',
                     generate: () => {
                         const vx0 = Math.random() * 25 + 10; // 10-35 m/s
                         const vy0 = Math.random() * 30 + 15; // 15-45 m/s
