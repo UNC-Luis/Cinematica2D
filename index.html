@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movimiento en 2 Dimensiones - Simulación Educativa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .tabs {
+            display: flex;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 5px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: rgba(255,255,255,0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .tab-content {
+            display: none;
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .simulation-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .canvas-container {
+            position: relative;
+            background: #1a1a1a;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        #simulationCanvas {
+            display: block;
+            width: 100%;
+            height: 500px;
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .control-group input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-bottom: 10px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .problem-container {
+            background: rgba(255,255,255,0.9);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .problem-statement {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .solution-steps {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            margin-top: 15px;
+        }
+
+        .step {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .step-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .vector-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .vector-card {
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .vector-card h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .vector-value {
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+            padding: 5px 8px;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .info-panel h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .formula {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid #28a745;
+        }
+
+        @media (max-width: 768px) {
+            .simulation-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Movimiento en 2 Dimensiones</h1>
+            <p>Simulación Interactiva y Generador de Problemas</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('simulation')">Simulación</div>
+            <div class="tab" onclick="showTab('problems')">Problemas</div>
+            <div class="tab" onclick="showTab('theory')">Teoría</div>
+        </div>
+
+        <div id="simulation" class="tab-content active">
+            <div class="simulation-container">
+                <div class="canvas-container">
+                    <canvas id="simulationCanvas"></canvas>
+                </div>
+                <div class="controls">
+                    <h3 style="margin-bottom: 20px; color: #667eea;">⚙️ Controles</h3>
+                    
+                    <div class="control-group">
+                        <label>Velocidad Inicial X (m/s)</label>
+                        <input type="number" id="vx0" value="20" step="0.1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Velocidad Inicial Y (m/s)</label>
+                        <input type="number" id="vy0" value="25" step="0.1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Gravedad (m/s²)</label>
+                        <input type="number" id="gravity" value="9.81" step="0.1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>Resistencia del Aire</label>
+                        <input type="number" id="airResistance" value="0" step="0.001" min="0" max="0.1">
+                    </div>
+                    
+                    <button class="button" onclick="startSimulation()">🚀 Iniciar</button>
+                    <button class="button" onclick="pauseSimulation()">⏸️ Pausar</button>
+                    <button class="button" onclick="resetSimulation()">🔄 Reiniciar</button>
+                    
+                    <div style="margin-top: 20px;">
+                        <label>
+                            <input type="checkbox" id="showVectors" checked onchange="toggleVectors()">
+                            Mostrar Vectores
+                        </label>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <label>
+                            <input type="checkbox" id="showTrajectory" checked onchange="toggleTrajectory()">
+                            Mostrar Trayectoria
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="vector-info" id="vectorInfo">
+                <div class="vector-card">
+                    <h4>📍 Posición</h4>
+                    <div class="vector-value">x = <span id="posX">0</span> m</div>
+                    <div class="vector-value">y = <span id="posY">0</span> m</div>
+                </div>
+                <div class="vector-card">
+                    <h4>🏃 Velocidad</h4>
+                    <div class="vector-value">vx = <span id="velX">0</span> m/s</div>
+                    <div class="vector-value">vy = <span id="velY">0</span> m/s</div>
+                </div>
+                <div class="vector-card">
+                    <h4>⚡ Aceleración</h4>
+                    <div class="vector-value">ax = <span id="accX">0</span> m/s²</div>
+                    <div class="vector-value">ay = <span id="accY">0</span> m/s²</div>
+                </div>
+                <div class="vector-card">
+                    <h4>⏱️ Tiempo</h4>
+                    <div class="vector-value">t = <span id="time">0</span> s</div>
+                    <div class="vector-value">v = <span id="speed">0</span> m/s</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="problems" class="tab-content">
+            <div class="problem-container">
+                <button class="button" onclick="generateProblem()">🎯 Generar Nuevo Problema</button>
+                
+                <div id="problemStatement" class="problem-statement">
+                    Haz clic en "Generar Nuevo Problema" para comenzar
+                </div>
+                
+                <div id="problemSolution" class="solution-steps" style="display: none;">
+                    <h3>📖 Solución Paso a Paso</h3>
+                    <div id="solutionSteps"></div>
+                </div>
+                
+                <button id="showSolution" class="button" onclick="showSolution()" style="display: none;">
+                    💡 Mostrar Solución
+                </button>
+            </div>
+        </div>
+
+        <div id="theory" class="tab-content">
+            <div class="info-panel">
+                <h3>📚 Fundamentos del Movimiento en 2D</h3>
+                
+                <p>El movimiento en dos dimensiones combina el movimiento horizontal y vertical independientes. Los principios fundamentales incluyen:</p>
+                
+                <h4>🎯 Ecuaciones Fundamentales</h4>
+                
+                <div class="formula">
+                    <strong>Posición:</strong><br>
+                    x(t) = x₀ + v₀ₓ·t + ½·aₓ·t²<br>
+                    y(t) = y₀ + v₀ᵧ·t + ½·aᵧ·t²
+                </div>
+                
+                <div class="formula">
+                    <strong>Velocidad:</strong><br>
+                    vₓ(t) = v₀ₓ + aₓ·t<br>
+                    vᵧ(t) = v₀ᵧ + aᵧ·t
+                </div>
+                
+                <div class="formula">
+                    <strong>Movimiento Proyectil (sin resistencia):</strong><br>
+                    aₓ = 0 (movimiento uniforme horizontal)<br>
+                    aᵧ = -g (aceleración gravitacional)
+                </div>
+                
+                <h4>🌪️ Resistencia del Aire</h4>
+                <p>Cuando se incluye resistencia del aire, las ecuaciones se vuelven más complejas:</p>
+                
+                <div class="formula">
+                    <strong>Fuerza de resistencia:</strong><br>
+                    Fₐᵢᵣ = -k·v·|v| (proporcional al cuadrado de la velocidad)
+                </div>
+                
+                <h4>🎢 Tipos de Trayectoria</h4>
+                <ul>
+                    <li><strong>Parabólica:</strong> Sin resistencia del aire</li>
+                    <li><strong>Curvada:</strong> Con resistencia del aire moderada</li>
+                    <li><strong>Terminal:</strong> Con alta resistencia, alcanza velocidad límite</li>
+                </ul>
+                
+                <h4>🧮 Análisis Vectorial</h4>
+                <p>El movimiento 2D requiere análisis vectorial para descomponer fuerzas y velocidades en componentes independientes.</p>
+                
+                <div class="formula">
+                    <strong>Magnitud del vector velocidad:</strong><br>
+                    |v| = √(vₓ² + vᵧ²)
+                </div>
+                
+                <div class="formula">
+                    <strong>Ángulo de la velocidad:</strong><br>
+                    θ = arctan(vᵧ/vₓ)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let canvas, ctx;
+        let animationId;
+        let isRunning = false;
+        let showVectors = true;
+        let showTrajectory = true;
+        let trajectory = [];
+        
+        // Estado de la partícula - usando coordenadas físicas reales
+        let particle = {
+            x: 0,     // posición x en metros
+            y: 0,     // posición y en metros (altura desde el suelo)
+            vx: 0,    // velocidad x en m/s
+            vy: 0,    // velocidad y en m/s
+            ax: 0,    // aceleración x en m/s²
+            ay: 0,    // aceleración y en m/s²
+            time: 0   // tiempo en segundos
+        };
+        
+        // Parámetros de visualización
+        const SCALE = 3; // pixeles por metro
+        const ORIGIN_X = 50; // offset desde el borde izquierdo
+        
+        let currentProblem = null;
+
+        // Inicialización
+        window.onload = function() {
+            canvas = document.getElementById('simulationCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            resetSimulation();
+            
+            window.addEventListener('resize', resizeCanvas);
+        };
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth || 800;
+            canvas.height = 500;
+            
+            // Redibujar después de redimensionar
+            if (!isRunning) {
+                draw();
+            }
+        }
+
+        // Control de pestañas
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Conversión entre coordenadas físicas y canvas
+        function physicsToCanvas(x, y) {
+            return {
+                x: ORIGIN_X + x * SCALE,
+                y: canvas.height - 30 - y * SCALE // invertir Y y dejar espacio para el suelo
+            };
+        }
+
+        function canvasToPhysics(canvasX, canvasY) {
+            return {
+                x: (canvasX - ORIGIN_X) / SCALE,
+                y: (canvas.height - 30 - canvasY) / SCALE
+            };
+        }
+
+        // Simulación de física
+        function startSimulation() {
+            if (isRunning) return;
+            
+            resetSimulation();
+            isRunning = true;
+            
+            // Obtener parámetros
+            particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
+            particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
+            
+            animate();
+        }
+
+        function pauseSimulation() {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function resetSimulation() {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // Reiniciar partícula en coordenadas físicas
+            particle.x = 0; // Empezar en el origen
+            particle.y = 0; // Altura inicial 0
+            particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
+            particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
+            particle.ax = 0;
+            particle.ay = 0;
+            particle.time = 0;
+            
+            // Limpiar trayectoria
+            trajectory = [{x: particle.x, y: particle.y}];
+            
+            updateDisplay();
+            draw();
+        }
+
+        function animate() {
+            if (!isRunning) return;
+            
+            updatePhysics();
+            draw();
+            updateDisplay();
+            
+            // Condición de parada (cuando toca el suelo)
+            if (particle.y < 0) {
+                particle.y = 0; // Fijar en el suelo
+                particle.vy = 0; // Detener movimiento vertical
+                isRunning = false;
+                return;
+            }
+            
+            // Condición de parada (si sale de los límites horizontales)
+            const canvasPos = physicsToCanvas(particle.x, particle.y);
+            if (canvasPos.x > canvas.width + 50) {
+                isRunning = false;
+                return;
+            }
+            
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function updatePhysics() {
+            const dt = 0.016; // ~60 FPS
+            const gravity = parseFloat(document.getElementById('gravity').value) || 9.81;
+            const airRes = parseFloat(document.getElementById('airResistance').value) || 0;
+            
+            // Calcular velocidad total para resistencia del aire
+            const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
+            
+            // Calcular aceleraciones (física correcta)
+            if (speed > 0.01) { // Evitar división por cero
+                particle.ax = -airRes * particle.vx * speed;
+                particle.ay = -gravity - airRes * particle.vy * speed; // Negativo porque Y apunta hacia arriba
+            } else {
+                particle.ax = 0;
+                particle.ay = -gravity;
+            }
+            
+            // Actualizar velocidad (integración de Euler)
+            particle.vx += particle.ax * dt;
+            particle.vy += particle.ay * dt;
+            
+            // Actualizar posición
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+            
+            // Incrementar tiempo
+            particle.time += dt;
+            
+            // Agregar punto a la trayectoria
+            if (trajectory.length === 0 || 
+                Math.abs(particle.x - trajectory[trajectory.length - 1].x) > 0.5 ||
+                Math.abs(particle.y - trajectory[trajectory.length - 1].y) > 0.5) {
+                trajectory.push({x: particle.x, y: particle.y});
+            }
+            
+            // Limitar trayectoria para rendimiento
+            if (trajectory.length > 500) {
+                trajectory.shift();
+            }
+        }
+
+        function draw() {
+            // Limpiar canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Fondo con gradiente
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#98FB98');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Suelo
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
+            
+            // Dibujar ejes coordenados
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            
+            // Eje X
+            ctx.beginPath();
+            ctx.moveTo(ORIGIN_X, canvas.height - 30);
+            ctx.lineTo(canvas.width - 20, canvas.height - 30);
+            ctx.stroke();
+            
+            // Eje Y
+            ctx.beginPath();
+            ctx.moveTo(ORIGIN_X, canvas.height - 30);
+            ctx.lineTo(ORIGIN_X, 20);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+            
+            // Trayectoria
+            if (showTrajectory && trajectory.length > 1) {
+                ctx.strokeStyle = '#FF6B6B';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                
+                let canvasPos = physicsToCanvas(trajectory[0].x, trajectory[0].y);
+                ctx.moveTo(canvasPos.x, canvasPos.y);
+                
+                for (let i = 1; i < trajectory.length; i++) {
+                    canvasPos = physicsToCanvas(trajectory[i].x, trajectory[i].y);
+                    ctx.lineTo(canvasPos.x, canvasPos.y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // Partícula
+            const particlePos = physicsToCanvas(particle.x, particle.y);
+            
+            ctx.fillStyle = '#4ECDC4';
+            ctx.strokeStyle = '#45B7B8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(particlePos.x, particlePos.y, 12, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Vectores
+            if (showVectors) {
+                // Vector velocidad (escalar para visualización)
+                drawVector(particlePos.x, particlePos.y, 
+                          particle.vx * 2, -particle.vy * 2, '#FF6B6B', 'v');
+                
+                // Vector aceleración (escalar más para que sea visible)
+                if (Math.abs(particle.ax) > 0.01 || Math.abs(particle.ay) > 0.01) {
+                    drawVector(particlePos.x, particlePos.y, 
+                              particle.ax * 20, -particle.ay * 20, '#4ECDC4', 'a');
+                }
+            }
+            
+            // Marcadores de distancia
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.font = '12px Arial';
+            for (let i = 0; i <= Math.floor((canvas.width - ORIGIN_X) / (SCALE * 10)); i++) {
+                const x = ORIGIN_X + i * 10 * SCALE;
+                ctx.fillText(`${i * 10}m`, x - 10, canvas.height - 5);
+            }
+        }
+
+        function drawVector(x, y, dx, dy, color, label) {
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 3;
+            
+            // Línea del vector
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + dx, y + dy);
+            ctx.stroke();
+            
+            // Punta de flecha
+            const angle = Math.atan2(dy, dx);
+            const headLength = 10;
+            
+            ctx.beginPath();
+            ctx.moveTo(x + dx, y + dy);
+            ctx.lineTo(x + dx - headLength * Math.cos(angle - Math.PI/6), 
+                      y + dy - headLength * Math.sin(angle - Math.PI/6));
+            ctx.moveTo(x + dx, y + dy);
+            ctx.lineTo(x + dx - headLength * Math.cos(angle + Math.PI/6), 
+                      y + dy - headLength * Math.sin(angle + Math.PI/6));
+            ctx.stroke();
+            
+            // Etiqueta con fondo
+            ctx.font = 'bold 14px Arial';
+            const textX = x + dx + 15;
+            const textY = y + dy - 5;
+            
+            // Fondo para el texto
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.fillRect(textX - 2, textY - 16, 20, 20);
+            
+            // Texto
+            ctx.fillStyle = color;
+            ctx.fillText(label, textX, textY);
+        }
+
+        function updateDisplay() {
+            // Mostrar valores físicos reales
+            document.getElementById('posX').textContent = particle.x.toFixed(2);
+            document.getElementById('posY').textContent = Math.max(0, particle.y).toFixed(2);
+            document.getElementById('velX').textContent = particle.vx.toFixed(2);
+            document.getElementById('velY').textContent = particle.vy.toFixed(2);
+            document.getElementById('accX').textContent = particle.ax.toFixed(2);
+            document.getElementById('accY').textContent = particle.ay.toFixed(2);
+            document.getElementById('time').textContent = particle.time.toFixed(2);
+            
+            const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
+            document.getElementById('speed').textContent = speed.toFixed(2);
+        }
+
+        function toggleVectors() {
+            showVectors = document.getElementById('showVectors').checked;
+            if (!isRunning) draw();
+        }
+
+        function toggleTrajectory() {
+            showTrajectory = document.getElementById('showTrajectory').checked;
+            if (!isRunning) draw();
+        }
+
+        // Generador de problemas
+        function generateProblem() {
+            const problems = [
+                {
+                    type: 'projectile',
+                    generate: () => {
+                        const angle = Math.random() * 60 + 15; // 15-75 grados
+                        const v0 = Math.random() * 30 + 20; // 20-50 m/s
+                        const height = Math.random() * 20 + 5; // 5-25 m
+                        
+                        return {
+                            statement: `Un proyectil se lanza desde una altura de ${height.toFixed(1)} m con una velocidad inicial de ${v0.toFixed(1)} m/s a un ángulo de ${angle.toFixed(1)}° sobre la horizontal. Considera g = 9.81 m/s².`,
+                            data: { angle, v0, height },
+                            questions: [
+                                'Encuentra las componentes iniciales de velocidad',
+                                'Calcula el tiempo de vuelo',
+                                'Determina el alcance horizontal',
+                                'Encuentra la altura máxima alcanzada'
+                            ]
+                        };
+                    }
+                },
+                {
+                    type: 'trajectory',
+                    generate: () => {
+                        const vx0 = Math.random() * 25 + 10; // 10-35 m/s
+                        const vy0 = Math.random() * 30 + 15; // 15-45 m/s
+                        const target_x = Math.random() * 100 + 50; // 50-150 m
+                        
+                        return {
+                            statement: `Una pelota se lanza con velocidad inicial vₓ = ${vx0.toFixed(1)} m/s y vᵧ = ${vy0.toFixed(1)} m/s. Se quiere que llegue a una distancia horizontal de ${target_x.toFixed(1)} m.`,
+                            data: { vx0, vy0, target_x },
+                            questions: [
+                                'Calcula el tiempo para alcanzar la distancia objetivo',
+                                'Encuentra la altura en ese punto',
+                                'Determina la velocidad en ese instante',
+                                'Calcula el ángulo de la velocidad'
+                            ]
+                        };
+                    }
+                }
+            ];
+            
+            const problemType = problems[Math.floor(Math.random() * problems.length)];
+            currentProblem = problemType.generate();
+            
+            document.getElementById('problemStatement').innerHTML = `
+                <h3>🎯 Problema de ${problemType.type.charAt(0).toUpperCase() + problemType.type.slice(1)}</h3>
+                <p>${currentProblem.statement}</p>
+                <h4>Preguntas a resolver:</h4>
+                <ul>
+                    ${currentProblem.questions.map(q => `<li>${q}</li>`).join('')}
+                </ul>
+            `;
+            
+            document.getElementById('showSolution').style.display = 'block';
+            document.getElementById('problemSolution').style.display = 'none';
+        }
+
+        function showSolution() {
+            if (!currentProblem) return;
+            
+            let steps = [];
+            
+            if (currentProblem.data.angle !== undefined) {
+                // Problema de proyectil
+                const { angle, v0, height } = currentProblem.data;
+                const angleRad = angle * Math.PI / 180;
+                const vx0 = v0 * Math.cos(angleRad);
+                const vy0 = v0 * Math.sin(angleRad);
+                const g = 9.81;
+                
+                steps = [
+                    {
+                        title: "Paso 1: Componentes de velocidad inicial",
+                        content: `
+                            vₓ₀ = v₀ × cos(${angle.toFixed(1)}°) = ${v0.toFixed(1)} × ${Math.cos(angleRad).toFixed(3)} = ${vx0.toFixed(2)} m/s<br>
+                            vᵧ₀ = v₀ × sin(${angle.toFixed(1)}°) = ${v0.toFixed(1)} × ${Math.sin(angleRad).toFixed(3)} = ${vy0.toFixed(2)} m/s
+                        `
+                    },
+                    {
+                        title: "Paso 2: Tiempo de vuelo",
+                        content: `
+                            Usando: y = y₀ + vᵧ₀t - ½gt²<br>
+                            Cuando y = 0: 0 = ${height.toFixed(1)} + ${vy0.toFixed(2)}t - 4.905t²<br>
+                            Resolviendo la ecuación cuadrática: t = ${((vy0 + Math.sqrt(vy0*vy0 + 2*g*height))/g).toFixed(2)} s
+                        `
+                    },
+                    {
+                        title: "Paso 3: Alcance horizontal",
+                        content: `
+                            R = vₓ₀ × t = ${vx0.toFixed(2)} × ${((vy0 + Math.sqrt(vy0*vy0 + 2*g*height))/g).toFixed(2)} = ${(vx0 * (vy0 + Math.sqrt(vy0*vy0 + 2*g*height))/g).toFixed(2)} m
+                        `
+                    },
+                    {
+                        title: "Paso 4: Altura máxima",
+                        content: `
+                            t_max = vᵧ₀/g = ${vy0.toFixed(2)}/9.81 = ${(vy0/g).toFixed(2)} s<br>
+                            h_max = ${height.toFixed(1)} + vᵧ₀ × t_max - ½g × t_max²<br>
+                            h_max = ${height.toFixed(1)} + ${(vy0 * vy0/g).toFixed(2)} - ${(0.5 * g * (vy0/g)**2).toFixed(2)} = ${(height + vy0*vy0/(2*g)).toFixed(2)} m
+                        `
+                    }
+                ];
+            } else if (currentProblem.data.target_x !== undefined) {
+                // Problema de trayectoria
+                const { vx0, vy0, target_x } = currentProblem.data;
+                const g = 9.81;
+                const t_target = target_x / vx0;
+                const y_target = vy0 * t_target - 0.5 * g * t_target * t_target;
+                const vx_target = vx0;
+                const vy_target = vy0 - g * t_target;
+                const v_target = Math.sqrt(vx_target*vx_target + vy_target*vy_target);
+                const angle_target = Math.atan2(vy_target, vx_target) * 180 / Math.PI;
+                
+                steps = [
+                    {
+                        title: "Paso 1: Tiempo para alcanzar la distancia objetivo",
+                        content: `
+                            Usando x = vₓ₀ × t:<br>
+                            t = x/vₓ₀ = ${target_x.toFixed(1)}/${vx0.toFixed(1)} = ${t_target.toFixed(2)} s
+                        `
+                    },
+                    {
+                        title: "Paso 2: Altura en ese punto",
+                        content: `
+                            y = vᵧ₀ × t - ½gt²<br>
+                            y = ${vy0.toFixed(1)} × ${t_target.toFixed(2)} - ½ × 9.81 × (${t_target.toFixed(2)})²<br>
+                            y = ${(vy0 * t_target).toFixed(2)} - ${(0.5 * g * t_target * t_target).toFixed(2)} = ${y_target.toFixed(2)} m
+                        `
+                    },
+                    {
+                        title: "Paso 3: Velocidad en ese instante",
+                        content: `
+                            vₓ = vₓ₀ = ${vx0.toFixed(1)} m/s (constante)<br>
+                            vᵧ = vᵧ₀ - gt = ${vy0.toFixed(1)} - 9.81 × ${t_target.toFixed(2)} = ${vy_target.toFixed(2)} m/s<br>
+                            |v| = √(vₓ² + vᵧ²) = √(${vx_target.toFixed(1)}² + ${vy_target.toFixed(2)}²) = ${v_target.toFixed(2)} m/s
+                        `
+                    },
+                    {
+                        title: "Paso 4: Ángulo de la velocidad",
+                        content: `
+                            θ = arctan(vᵧ/vₓ) = arctan(${vy_target.toFixed(2)}/${vx_target.toFixed(1)}) = ${angle_target.toFixed(1)}°
+                        `
+                    }
+                ];
+            }
+            
+            const stepsHTML = steps.map(step => `
+                <div class="step">
+                    <div class="step-title">${step.title}</div>
+                    <div>${step.content}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('solutionSteps').innerHTML = stepsHTML;
+            document.getElementById('problemSolution').style.display = 'block';
+        }
+
+        // Generar problema inicial
+        generateProblem();
+    </script>
+</body>
+</html>
