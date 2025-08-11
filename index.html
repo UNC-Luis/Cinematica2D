@@ -127,6 +127,31 @@
             border-color: #667eea;
         }
 
+        .input-mode-toggle {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
         .button {
             width: 100%;
             padding: 12px;
@@ -241,6 +266,23 @@
             border-left: 4px solid #28a745;
         }
 
+        .input-section {
+            display: none;
+        }
+
+        .input-section.active {
+            display: block;
+        }
+
+        .calculated-values {
+            background: #e8f4fd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #0066cc;
+        }
+
         @media (max-width: 768px) {
             .simulation-container {
                 grid-template-columns: 1fr;
@@ -273,14 +315,48 @@
                 <div class="controls">
                     <h3 style="margin-bottom: 20px; color: #667eea;">⚙️ Controles</h3>
                     
-                    <div class="control-group">
-                        <label>Velocidad Inicial X (m/s)</label>
-                        <input type="number" id="vx0" value="20" step="0.1">
+                    <!-- Selector de modo de entrada -->
+                    <div class="input-mode-toggle">
+                        <button class="mode-btn active" onclick="setInputMode('components')">Componentes (vx, vy)</button>
+                        <button class="mode-btn" onclick="setInputMode('magnitude')">Magnitud y Ángulo</button>
                     </div>
                     
-                    <div class="control-group">
-                        <label>Velocidad Inicial Y (m/s)</label>
-                        <input type="number" id="vy0" value="25" step="0.1">
+                    <!-- Entrada por componentes -->
+                    <div id="componentsInput" class="input-section active">
+                        <div class="control-group">
+                            <label>Velocidad Inicial X (m/s)</label>
+                            <input type="number" id="vx0" value="20" step="0.1" oninput="updateFromComponents()">
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>Velocidad Inicial Y (m/s)</label>
+                            <input type="number" id="vy0" value="25" step="0.1" oninput="updateFromComponents()">
+                        </div>
+                        
+                        <div class="calculated-values">
+                            <strong>Valores calculados:</strong><br>
+                            Magnitud: <span id="calcMagnitude">32.02</span> m/s<br>
+                            Ángulo: <span id="calcAngle">51.34</span>°
+                        </div>
+                    </div>
+                    
+                    <!-- Entrada por magnitud y ángulo -->
+                    <div id="magnitudeInput" class="input-section">
+                        <div class="control-group">
+                            <label>Magnitud de Velocidad (m/s)</label>
+                            <input type="number" id="v0magnitude" value="32.02" step="0.1" oninput="updateFromMagnitude()">
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>Ángulo de Lanzamiento (°)</label>
+                            <input type="number" id="angle" value="51.34" step="0.1" min="0" max="90" oninput="updateFromMagnitude()">
+                        </div>
+                        
+                        <div class="calculated-values">
+                            <strong>Valores calculados:</strong><br>
+                            vx: <span id="calcVx">20.00</span> m/s<br>
+                            vy: <span id="calcVy">25.00</span> m/s
+                        </div>
                     </div>
                     
                     <div class="control-group">
@@ -322,6 +398,8 @@
                     <h4>🏃 Velocidad</h4>
                     <div class="vector-value">vx = <span id="velX">0</span> m/s</div>
                     <div class="vector-value">vy = <span id="velY">0</span> m/s</div>
+                    <div class="vector-value">|v| = <span id="speed">0</span> m/s</div>
+                    <div class="vector-value">θ = <span id="angleDisplay">0</span>°</div>
                 </div>
                 <div class="vector-card">
                     <h4>⚡ Aceleración</h4>
@@ -331,7 +409,7 @@
                 <div class="vector-card">
                     <h4>⏱️ Tiempo</h4>
                     <div class="vector-value">t = <span id="time">0</span> s</div>
-                    <div class="vector-value">v = <span id="speed">0</span> m/s</div>
+                    <div class="vector-value">Altura máx = <span id="maxHeight">0</span> m</div>
                 </div>
             </div>
         </div>
@@ -373,6 +451,14 @@
                     <strong>Velocidad:</strong><br>
                     vₓ(t) = v₀ₓ + aₓ·t<br>
                     vᵧ(t) = v₀ᵧ + aᵧ·t
+                </div>
+                
+                <div class="formula">
+                    <strong>Conversión entre componentes y magnitud/ángulo:</strong><br>
+                    vₓ = |v| × cos(θ)<br>
+                    vᵧ = |v| × sin(θ)<br>
+                    |v| = √(vₓ² + vᵧ²)<br>
+                    θ = arctan(vᵧ/vₓ)
                 </div>
                 
                 <div class="formula">
@@ -420,6 +506,8 @@
         let showVectors = true;
         let showTrajectory = true;
         let trajectory = [];
+        let maxHeightReached = 0;
+        let inputMode = 'components';
         
         // Estado de la partícula - usando coordenadas físicas reales
         let particle = {
@@ -444,6 +532,7 @@
             ctx = canvas.getContext('2d');
             resizeCanvas();
             resetSimulation();
+            updateFromComponents(); // Actualizar valores calculados iniciales
             
             window.addEventListener('resize', resizeCanvas);
         };
@@ -456,6 +545,63 @@
             // Redibujar después de redimensionar
             if (!isRunning) {
                 draw();
+            }
+        }
+
+        // Control de modo de entrada
+        function setInputMode(mode) {
+            inputMode = mode;
+            
+            // Actualizar botones
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Mostrar/ocultar secciones
+            document.getElementById('componentsInput').classList.toggle('active', mode === 'components');
+            document.getElementById('magnitudeInput').classList.toggle('active', mode === 'magnitude');
+            
+            // Sincronizar valores
+            if (mode === 'magnitude') {
+                updateFromComponents();
+            } else {
+                updateFromMagnitude();
+            }
+        }
+
+        // Actualizar valores cuando se cambian las componentes
+        function updateFromComponents() {
+            const vx = parseFloat(document.getElementById('vx0').value) || 0;
+            const vy = parseFloat(document.getElementById('vy0').value) || 0;
+            
+            const magnitude = Math.sqrt(vx * vx + vy * vy);
+            const angle = Math.atan2(vy, vx) * 180 / Math.PI;
+            
+            document.getElementById('calcMagnitude').textContent = magnitude.toFixed(2);
+            document.getElementById('calcAngle').textContent = angle.toFixed(2);
+            
+            // Actualizar los campos de magnitud/ángulo si están visibles
+            if (inputMode === 'components') {
+                document.getElementById('v0magnitude').value = magnitude.toFixed(2);
+                document.getElementById('angle').value = angle.toFixed(2);
+            }
+        }
+
+        // Actualizar valores cuando se cambian magnitud/ángulo
+        function updateFromMagnitude() {
+            const magnitude = parseFloat(document.getElementById('v0magnitude').value) || 0;
+            const angle = parseFloat(document.getElementById('angle').value) || 0;
+            const angleRad = angle * Math.PI / 180;
+            
+            const vx = magnitude * Math.cos(angleRad);
+            const vy = magnitude * Math.sin(angleRad);
+            
+            document.getElementById('calcVx').textContent = vx.toFixed(2);
+            document.getElementById('calcVy').textContent = vy.toFixed(2);
+            
+            // Actualizar los campos de componentes si están visibles
+            if (inputMode === 'magnitude') {
+                document.getElementById('vx0').value = vx.toFixed(2);
+                document.getElementById('vy0').value = vy.toFixed(2);
             }
         }
 
@@ -490,7 +636,7 @@
             resetSimulation();
             isRunning = true;
             
-            // Obtener parámetros
+            // Obtener parámetros según el modo de entrada
             particle.vx = parseFloat(document.getElementById('vx0').value) || 20;
             particle.vy = parseFloat(document.getElementById('vy0').value) || 25;
             
@@ -518,6 +664,7 @@
             particle.ax = 0;
             particle.ay = 0;
             particle.time = 0;
+            maxHeightReached = 0;
             
             // Limpiar trayectoria
             trajectory = [{x: particle.x, y: particle.y}];
@@ -575,6 +722,11 @@
             // Actualizar posición
             particle.x += particle.vx * dt;
             particle.y += particle.vy * dt;
+            
+            // Actualizar altura máxima
+            if (particle.y > maxHeightReached) {
+                maxHeightReached = particle.y;
+            }
             
             // Incrementar tiempo
             particle.time += dt;
@@ -726,9 +878,14 @@
             document.getElementById('accX').textContent = particle.ax.toFixed(2);
             document.getElementById('accY').textContent = particle.ay.toFixed(2);
             document.getElementById('time').textContent = particle.time.toFixed(2);
+            document.getElementById('maxHeight').textContent = maxHeightReached.toFixed(2);
             
             const speed = Math.sqrt(particle.vx * particle.vx + particle.vy * particle.vy);
             document.getElementById('speed').textContent = speed.toFixed(2);
+            
+            // Calcular y mostrar el ángulo actual
+            const angle = Math.atan2(particle.vy, particle.vx) * 180 / Math.PI;
+            document.getElementById('angleDisplay').textContent = angle.toFixed(2);
         }
 
         function toggleVectors() {
@@ -781,6 +938,25 @@
                             ]
                         };
                     }
+                },
+                {
+                    type: 'Magnitud y Ángulo',
+                    generate: () => {
+                        const magnitude = Math.random() * 35 + 25; // 25-60 m/s
+                        const angle = Math.random() * 70 + 20; // 20-90 grados
+                        const time = Math.random() * 3 + 1; // 1-4 segundos
+                        
+                        return {
+                            statement: `Un objeto se lanza con una velocidad inicial de magnitud ${magnitude.toFixed(1)} m/s formando un ángulo de ${angle.toFixed(1)}° con la horizontal. Analiza su movimiento en t = ${time.toFixed(1)} s. Considera g = 9.81 m/s².`,
+                            data: { magnitude, angle, time },
+                            questions: [
+                                'Calcula las componentes iniciales de velocidad',
+                                'Determina la posición en el tiempo dado',
+                                'Encuentra la velocidad en ese instante',
+                                'Calcula la magnitud y dirección del vector velocidad'
+                            ]
+                        };
+                    }
                 }
             ];
             
@@ -788,7 +964,7 @@
             currentProblem = problemType.generate();
             
             document.getElementById('problemStatement').innerHTML = `
-                <h3>🎯 Problema de ${problemType.type.charAt(0).toUpperCase() + problemType.type.slice(1)}</h3>
+                <h3>🎯 Problema de ${problemType.type}</h3>
                 <p>${currentProblem.statement}</p>
                 <h4>Preguntas a resolver:</h4>
                 <ul>
@@ -805,7 +981,7 @@
             
             let steps = [];
             
-            if (currentProblem.data.angle !== undefined) {
+            if (currentProblem.data.angle !== undefined && currentProblem.data.v0 !== undefined) {
                 // Problema de proyectil
                 const { angle, v0, height } = currentProblem.data;
                 const angleRad = angle * Math.PI / 180;
@@ -883,6 +1059,53 @@
                         title: "Paso 4: Ángulo de la velocidad",
                         content: `
                             θ = arctan(vᵧ/vₓ) = arctan(${vy_target.toFixed(2)}/${vx_target.toFixed(1)}) = ${angle_target.toFixed(1)}°
+                        `
+                    }
+                ];
+            } else if (currentProblem.data.magnitude !== undefined) {
+                // Problema de magnitud y ángulo
+                const { magnitude, angle, time } = currentProblem.data;
+                const angleRad = angle * Math.PI / 180;
+                const vx0 = magnitude * Math.cos(angleRad);
+                const vy0 = magnitude * Math.sin(angleRad);
+                const g = 9.81;
+                const x = vx0 * time;
+                const y = vy0 * time - 0.5 * g * time * time;
+                const vx = vx0;
+                const vy = vy0 - g * time;
+                const v_mag = Math.sqrt(vx * vx + vy * vy);
+                const v_angle = Math.atan2(vy, vx) * 180 / Math.PI;
+                
+                steps = [
+                    {
+                        title: "Paso 1: Componentes iniciales de velocidad",
+                        content: `
+                            vₓ₀ = |v₀| × cos(${angle.toFixed(1)}°) = ${magnitude.toFixed(1)} × ${Math.cos(angleRad).toFixed(3)} = ${vx0.toFixed(2)} m/s<br>
+                            vᵧ₀ = |v₀| × sin(${angle.toFixed(1)}°) = ${magnitude.toFixed(1)} × ${Math.sin(angleRad).toFixed(3)} = ${vy0.toFixed(2)} m/s
+                        `
+                    },
+                    {
+                        title: "Paso 2: Posición en t = " + time.toFixed(1) + " s",
+                        content: `
+                            x = vₓ₀ × t = ${vx0.toFixed(2)} × ${time.toFixed(1)} = ${x.toFixed(2)} m<br>
+                            y = vᵧ₀ × t - ½gt² = ${vy0.toFixed(2)} × ${time.toFixed(1)} - ½ × 9.81 × (${time.toFixed(1)})²<br>
+                            y = ${(vy0 * time).toFixed(2)} - ${(0.5 * g * time * time).toFixed(2)} = ${y.toFixed(2)} m
+                        `
+                    },
+                    {
+                        title: "Paso 3: Velocidad en ese instante",
+                        content: `
+                            vₓ = vₓ₀ = ${vx0.toFixed(2)} m/s (constante)<br>
+                            vᵧ = vᵧ₀ - gt = ${vy0.toFixed(2)} - 9.81 × ${time.toFixed(1)} = ${vy.toFixed(2)} m/s
+                        `
+                    },
+                    {
+                        title: "Paso 4: Magnitud y dirección del vector velocidad",
+                        content: `
+                            |v| = √(vₓ² + vᵧ²) = √((${vx.toFixed(2)})² + (${vy.toFixed(2)})²) = ${v_mag.toFixed(2)} m/s<br>
+                            θ = arctan(vᵧ/vₓ) = arctan(${vy.toFixed(2)}/${vx.toFixed(2)}) = ${v_angle.toFixed(1)}°<br>
+                            <br>
+                            Nota: Un ángulo negativo indica que el vector apunta hacia abajo respecto a la horizontal.
                         `
                     }
                 ];
